@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oman EV • Charging calculator</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f3ec;color:#103932;font:16px system-ui;margin:auto;max-width:970px;padding:5vw 18px}header,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}header{font-weight:800;letter-spacing:2px}button,input{font:inherit;color:inherit;border:1px solid #ccd8d1;border-radius:10px;background:white;padding:10px}button{cursor:pointer}h1{font-size:clamp(30px,5vw,50px);letter-spacing:-.04em;margin-bottom:6px}p{line-height:1.55;margin:6px 0 22px}main{display:grid;grid-template-columns:1.15fr 1fr;gap:18px}form,section{border-radius:22px;padding:clamp(18px,3vw,32px)}form{background:white;display:grid;grid-template-columns:1fr 1fr;gap:18px 12px}label{font-size:14px;font-weight:600;display:flex;flex-direction:column;justify-content:space-between;gap:7px;min-width:0}input{width:100%;font-size:18px;direction:ltr;background:#f8faf7}input:invalid{border-color:#cb542f}section{background:#093d36;color:#fff;display:flex;flex-direction:column;justify-content:center}strong{font-size:40px;color:#cefc83;display:block;margin:6px 0 20px}.row{border-top:1px solid #ffffff33;padding:14px 0}.row b{white-space:nowrap}small{display:block;line-height:1.6;margin-top:18px}#bar{height:15px;border-radius:8px;margin-bottom:25px;background:#ffffff24;overflow:hidden;direction:ltr}#bar i{display:block;height:100%;background:#cefc83}#err{color:#ffdfac}html[dir=rtl] h1{letter-spacing:0}@media(max-width:720px){main{grid-template-columns:1fr}form{gap:12px}body{padding:18px 12px}}
+</style>
+<header><span>⚡ OMAN EV</span><button id="lang">العربية</button></header>
+<h1></h1><p></p><main><form></form><section aria-live="polite"><div id="err"></div><div id="result"></div></section></main><small></small>
+<script>
+const $=s=>document.querySelector(s)
+let ar=false
+const words=(en,arabic)=>ar?arabic:en
+const fields=[
+['Usable battery (kWh)','سعة البطارية المتاحة (kWh)',40,0.01,1000],
+['Charger power (kW)','قدرة الشاحن (kW)',7,0.01,1000],
+['Start (%)','الشحن الحالي (%)',20,0,100],
+['Target (%)','الشحن المطلوب (%)',95,0,100],
+['Baisa per kWh','بيسة لكل كيلوواط ساعة',14,0,10000],
+['Charging loss (%)','فاقد الشحن (%)',10,0,99],
+['Charges per month','مرات الشحن شهريًا',30,0,1000],
+['Session fee (OMR)','رسوم كل شحنة (ر.ع.)',0,0,1000]]
+function render(){
+document.documentElement.dir=ar?'rtl':'ltr'
+document.documentElement.lang=ar?'ar':'en'
+$('#lang').textContent=words('العربية','English')
+$('h1').textContent=words('What will a charge cost?','كم تكلّفك الشحنة؟')
+$('p').textContent=words('Try your home or public charger. Replace the examples with your own numbers.','احسب تكلفة الشحن في البيت أو في محطة عامة. استبدل الأرقام التجريبية بأرقامك.')
+$('small').textContent=words('Example values only. Use the rate on your bill and the average power your car draws. Charging can slow near full. Include taxes in your inputs if applicable. The bar shows the percentage added.','الأرقام للتجربة فقط. استخدم تعرفة فاتورتك ومتوسط القدرة التي تسحبها السيارة. قد يبطؤ الشحن قرب الامتلاء. أدخل الأسعار شاملة الضريبة إن وجدت. يوضح الشريط نسبة الشحن المضافة.')
+fields.forEach(([en,arabic,v,min,max],i)=>{
+let label=$('form').children[i]
+if(!label){label=document.createElement('label');label.innerHTML='<span></span><input required type="number" step="'+(i===6?1:'any')+'" min="'+min+'" max="'+max+'" value="'+v+'">';$('form').append(label)}
+label.firstChild.textContent=words(en,arabic)})
+update()}
+function update(){
+const [cap,power,start,end,rate,loss,count,fee]=Array.from($('form').elements,x=>x.valueAsNumber)
+let error=!$('form').checkValidity()?words('Check the highlighted values.','راجع القيم المحددة.'):end<=start?words('Target must be above start.','يجب أن يكون الشحن المطلوب أعلى من الحالي.'):''
+$('#err').textContent=error
+const out=$('#result')
+out.replaceChildren()
+if(error)return
+const stored=cap*(end-start)/100,wall=stored/(1-loss/100),cost=wall*rate/1000+fee
+const money=n=>n.toFixed(3)+' '+words('OMR','ر.ع.')
+const row=(title,value)=>'<div class="row"><span>'+title+'</span><b dir="ltr">'+value+'</b></div>'
+out.innerHTML=words('Estimated cost per charge','التكلفة المتوقعة للشحنة')+'<strong dir="ltr">'+money(cost)+'</strong><div id="bar"><i style="margin-left:'+start+'%;width:'+(end-start)+'%"></i></div>'+row(words('Battery gain','الطاقة المضافة'),stored.toFixed(2)+' kWh')+row(words('From charger','الطاقة المسحوبة'),wall.toFixed(2)+' kWh')+row(words('Estimated time','الوقت المتوقع'),(wall/power).toFixed(2)+words(' h',' ساعة'))+row(words('Monthly cost','التكلفة الشهرية'),money(cost*count))}
+$('form').oninput=update
+$('form').onsubmit=e=>e.preventDefault()
+$('#lang').onclick=()=>{ar=!ar;render()}
+render()
+</script></html>
